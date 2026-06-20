@@ -11,3 +11,7 @@ __pycache__/
 .DS_Store
 data/*
 !data/.gitkeep
+uploads/feishu-photos/*
+uploads/feishu-files/*
+!uploads/feishu-photos/.gitkeep
+!uploads/feishu-files/.gitkeep
