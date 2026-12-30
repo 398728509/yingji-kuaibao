@@ -1,11 +1,10 @@
 <template>
   <div class="login-page">
     <div class="login-card">
-      <h1>🚨 应急快报</h1>
+      <h1>应急快报</h1>
       <p class="subtitle">应急信息采集与指挥系统</p>
       <div v-if="error" style="color:var(--danger);font-size:13px;margin-bottom:12px;text-align:center">{{ error }}</div>
 
-      <!-- 登录表单 -->
       <template v-if="!showRegister">
         <div class="form-group">
           <label class="form-label">用户名</label>
@@ -25,7 +24,6 @@
         </div>
       </template>
 
-      <!-- 注册表单 -->
       <template v-else>
         <div class="form-group">
           <label class="form-label">姓名</label>
@@ -150,7 +148,7 @@ function backToLogin() {
   align-items: center;
   justify-content: center;
   min-height: 100vh;
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  background: linear-gradient(160deg, #e60012 0%, #7a0010 42%, #0f2a43 74%, #0a1f33 100%);
 }
 .login-card {
   background: #f8f6f0;

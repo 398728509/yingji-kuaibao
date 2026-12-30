@@ -3,14 +3,13 @@
     <Sidebar />
     <div class="app-main">
       <div class="top-bar">
-        <h1>⚙️ 系统管理</h1>
+        <h1>系统管理</h1>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:16px;">
-        <!-- 左上：用户管理 -->
         <div class="card" style="grid-column:1;grid-row:1;">
           <div class="card-title">
-            <span>👥 用户管理（{{ users.length }}人）</span>
+            <span>用户管理（{{ users.length }}人）</span>
             <button class="btn btn-sm btn-primary" @click="showAddUser = true">＋ 添加用户</button>
           </div>
           <table class="table">
@@ -31,10 +30,9 @@
           </div>
         </div>
 
-        <!-- 右上：邀请码管理 -->
         <div class="card" style="grid-column:2;grid-row:1;">
           <div class="card-title">
-            <span>🔑 邀请码管理（{{ invites.length }}个）</span>
+            <span>邀请码管理（{{ invites.length }}个）</span>
             <button class="btn btn-sm btn-primary" @click="generateInviteCodes">＋ 生成邀请码</button>
           </div>
           <table class="table" v-if="invites.length > 0">
@@ -42,7 +40,7 @@
             <tbody>
               <tr v-for="ic in invites.slice(0, 5)" :key="ic.id">
                 <td style="font-family:monospace;font-size:12px;">{{ ic.code }}</td>
-                <td style="white-space:nowrap;"><span :class="['badge',, ic.is_active ? 'badge-active' : 'badge-closed']">{{ ic.is_active ? '有效' : '已使用/已作废' }}</span></td>
+                <td style="white-space:nowrap;"><span :class="['badge', ic.is_active ? 'badge-active' : 'badge-closed']">{{ ic.is_active ? '有效' : '已使用/已作废' }}</span></td>
                 <td style="font-size:12px;">{{ ic.expires_at || '永久' }}</td>
                 <td><button class="btn btn-sm btn-danger" @click="deleteInviteCode(ic.id)" :disabled="!ic.is_active">作废</button></td>
               </tr>
@@ -56,11 +54,13 @@
           </div>
         </div>
 
-        <!-- 左下：快报模板 -->
         <div class="card" style="grid-column:1;grid-row:2;">
           <div class="card-title">
-            <span>📄 快报模板</span>
-            <button class="btn btn-sm btn-primary" @click="addNewTemplate">＋ 新建模板</button>
+            <span>快报模板</span>
+            <div class="flex gap-8">
+              <button class="btn btn-sm" @click="$router.push('/admin/report-upload')">上传模板</button>
+              <button class="btn btn-sm btn-primary" @click="addNewTemplate">＋ 新建模板</button>
+            </div>
           </div>
           <div v-for="t in templates" :key="t.id" style="padding:12px;background:#fafafa;border-radius:8px;margin-bottom:8px;">
             <div class="flex-between">
@@ -80,10 +80,9 @@
           </div>
         </div>
 
-        <!-- 右下：待审核用户 -->
         <div class="card" style="grid-column:2;grid-row:2;">
           <div class="card-title" v-if="pendingUsers.length > 0">
-            <span>⏳ 待审核用户（{{ pendingUsers.length }}人）</span>
+            <span>待审核用户（{{ pendingUsers.length }}人）</span>
           </div>
           <table class="table" v-if="pendingUsers.length > 0">
             <thead><tr><th>姓名</th><th>用户名</th><th>邀请码</th><th>注册时间</th><th>操作</th></tr></thead>
@@ -106,10 +105,9 @@
         </div>
       </div>
 
-      <!-- API 管理 -->
       <div class="card" style="margin-top:16px;">
         <div class="card-title">
-          <span>🔌 API 管理</span>
+          <span>API 管理</span>
           <div class="flex gap-8">
             <button class="btn btn-sm" @click="showEndpoints = !showEndpoints">
               {{ showEndpoints ? '隐藏' : '查看' }} API 端点
@@ -126,7 +124,7 @@
             <thead><tr><th>方法</th><th>路径</th><th>说明</th><th>权限</th></tr></thead>
             <tbody>
               <tr v-for="ep in endpoints" :key="ep.path">
-                <td style="white-space:nowrap;"><span :class="['badge',, ep.method === 'GET' ? 'badge-active' : ep.method === 'POST' ? 'badge-final' : 'badge-closed']">{{ ep.method }}</span></td>
+                <td style="white-space:nowrap;"><span :class="['badge', ep.method === 'GET' ? 'badge-active' : ep.method === 'POST' ? 'badge-final' : 'badge-closed']">{{ ep.method }}</span></td>
                 <td style="font-family:monospace;">{{ ep.path }}</td>
                 <td>{{ ep.desc }}</td>
                 <td style="font-size:11px;">{{ ep.auth }}</td>
@@ -145,7 +143,7 @@
                 <td><span class="badge" :class="k.permission === 'write' ? 'badge-active' : k.permission === 'admin' ? 'badge-final' : ''">{{ k.permission }}</span></td>
                 <td style="font-size:12px;">{{ k.created_by_name || '-' }}</td>
                 <td style="font-size:12px;">{{ k.last_used_at || '从未使用' }}</td>
-                <td style="white-space:nowrap;"><span :class="['badge',, k.status === 'active' ? 'badge-active' : 'badge-closed']">{{ k.status === 'active' ? '有效' : '已撤销' }}</span></td>
+                <td style="white-space:nowrap;"><span :class="['badge', k.status === 'active' ? 'badge-active' : 'badge-closed']">{{ k.status === 'active' ? '有效' : '已撤销' }}</span></td>
                 <td>
                   <button v-if="k.status === 'active'" class="btn btn-sm btn-danger" @click="revokeApiKey(k.id)">撤销</button>
                   <span v-else style="color:var(--text-light);font-size:12px;">-</span>
@@ -159,7 +157,6 @@
         </div>
       </div>
 
-      <!-- 生成密钥弹窗 -->
       <div v-if="showGenerateApiKey" class="modal-overlay" @click.self="showGenerateApiKey = false">
         <div class="modal" style="max-width:500px;">
           <h2>生成 API 密钥</h2>
@@ -176,7 +173,7 @@
             </select>
           </div>
           <div v-if="newApiKeyResult" style="padding:12px;background:#fff3cd;border-radius:8px;margin-bottom:12px;word-break:break-all;">
-            <div style="font-weight:600;margin-bottom:4px;">⚠️ 密钥创建成功，请立即保存！</div>
+            <div style="font-weight:600;margin-bottom:4px;">密钥创建成功，请立即保存！</div>
             <div style="font-family:monospace;font-size:13px;background:#fff;padding:8px;border-radius:4px;user-select:all;">{{ newApiKeyResult }}</div>
             <div style="font-size:12px;color:#856404;margin-top:4px;">密钥不会再次完整显示，丢失需重新生成。</div>
           </div>
@@ -188,7 +185,6 @@
         </div>
       </div>
 
-      <!-- Add User Modal -->
       <div v-if="showAddUser" class="modal-overlay" @click.self="showAddUser = false">
         <div class="modal">
           <h2>添加用户</h2>
@@ -224,7 +220,6 @@
         </div>
       </div>
 
-      <!-- Template Edit Modal -->
       <div v-if="showTemplateEditor" class="modal-overlay" @click.self="showTemplateEditor = false">
         <div class="modal" style="max-width: 600px;">
           <h2>{{ templateForm.isNew ? '新建模板' : '编辑模板' }}</h2>
@@ -252,7 +247,6 @@
         </div>
       </div>
 
-      <!-- Edit User Modal -->
       <div v-if="showEditUser" class="modal-overlay" @click.self="showEditUser = false">
         <div class="modal">
           <h2>编辑用户</h2>
@@ -324,7 +318,6 @@ const showEditUser = ref(false)
 const editForm = ref({ id: '', displayName: '', username: '', role: 'reporter', phone: '', unit: '', status: 'active' })
 const newUser = ref({ displayName: '', username: '', password: '', role: 'reporter', phone: '' })
 
-// 模板编辑
 const showTemplateEditor = ref(false)
 const templateForm = ref({ id: null, name: '', sections: [], isNew: false })
 
@@ -334,20 +327,20 @@ function roleName(r) {
 
 async function loadData() {
   try {
-    const [u, t, iv, pu] = await Promise.all([
+    const [usersRes, templatesRes, invitesRes, pendingRes] = await Promise.all([
       userAPI.list(), templateAPI.list(),
       authAPI.listInvites(), authAPI.listPendingUsers()
     ])
-    users.value = u.data || []
-    templates.value = t.data || []
-    invites.value = iv.data || []
-    pendingUsers.value = pu.data || []
-    const [ak, ep] = await Promise.all([
+    users.value = usersRes.data || []
+    templates.value = templatesRes.data || []
+    invites.value = invitesRes.data || []
+    pendingUsers.value = pendingRes.data || []
+    const [keys, eps] = await Promise.all([
       apiKeyAPI.list().then(r => r.data).catch(() => []),
       apiKeyAPI.listEndpoints().then(r => r.data).catch(() => [])
     ])
-    apiKeys.value = ak
-    endpoints.value = ep
+    apiKeys.value = keys
+    endpoints.value = eps
   } catch (e) {
     console.error('加载数据失败:', e)
   }
@@ -495,7 +488,7 @@ async function generateApiKey() {
     newApiKeyResult.value = res.data.apiKey
     apiKeyForm.value = { name: '', permission: 'read' }
     const ak = await apiKeyAPI.list().then(r => r.data).catch(() => [])
-    apiKeys.value = ak
+    apiKeys.value = keys
   } catch (e) {
     alert('生成密钥失败')
   }
@@ -506,7 +499,7 @@ async function revokeApiKey(id) {
   try {
     await apiKeyAPI.revoke(id)
     const ak = await apiKeyAPI.list().then(r => r.data).catch(() => [])
-    apiKeys.value = ak
+    apiKeys.value = keys
   } catch (e) {
     alert('撤销失败')
   }

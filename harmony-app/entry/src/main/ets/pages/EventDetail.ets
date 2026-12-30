@@ -142,10 +142,10 @@ struct EventDetailPage {
 
   getTagEmoji(key: string): string {
     const emojis: Record<string, string> = {
-      event_overview: '📋', casualties: '⚠️',
-      response_progress: '🚑', coordination: '📞', site_conditions: '🏚️'
+      event_overview: '', casualties: '',
+      response_progress: '', coordination: '', site_conditions: ''
     };
-    return emojis[key] || '📄';
+    return emojis[key] || '';
   }
 
   getTagColor(key: string): string {

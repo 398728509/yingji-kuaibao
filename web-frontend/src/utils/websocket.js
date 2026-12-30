@@ -1,7 +1,4 @@
-/**
- * WebSocket 客户端
- * 支持：自动断线重连、自定义事件通知
- */
+// WebSocket 客户端，支持自动重连与自定义事件通知
 
 const WS_RECONNECT_DELAY = 3000 // 重连间隔 (ms)
 const WS_MAX_RETRIES = 10       // 最大重连次数
@@ -17,7 +14,7 @@ function createWebSocket() {
 
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     const host = window.location.host
-    // Get token from localStorage and pass as query param
+    // 带上登录令牌
     const token = localStorage.getItem('token')
     const url = `${protocol}//${host}/ws?token=${encodeURIComponent(token || '')}`
 

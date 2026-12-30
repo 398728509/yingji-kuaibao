@@ -1,32 +1,27 @@
 const express = require('express');
-const router = express.Router();
 const { db } = require('../models/database');
 
-// 获取用户列表
+const router = express.Router();
+
+// 用户列表按创建时间排，可传 ?status= 过滤
 router.get('/', (req, res) => {
-  const { status } = req.query;
-  let sql = "SELECT id, username, display_name as displayName, role, phone, unit, status, created_at FROM users";
-  const params = [];
-
-  if (status) {
-    sql += " WHERE status = ?";
-    params.push(status);
-  }
-
-  sql += " ORDER BY created_at ASC";
-
-  const users = db.prepare(sql).all(...params);
-  res.json(users);
+  const filter = req.query.status ? ' WHERE status = ?' : '';
+  const args = req.query.status ? [req.query.status] : [];
+  const sql =
+    "SELECT id, username, display_name as displayName, role, phone, unit, status, created_at FROM users" +
+    filter +
+    " ORDER BY created_at ASC";
+  res.json(db.prepare(sql).all(...args));
 });
 
-// 获取单个用户
 router.get('/:id', (req, res) => {
-  const user = db.prepare("SELECT id, username, display_name as displayName, role, phone, status FROM users WHERE id = ?").get(req.params.id);
+  const user = db
+    .prepare("SELECT id, username, display_name as displayName, role, phone, status FROM users WHERE id = ?")
+    .get(req.params.id);
   if (!user) return res.status(404).json({ error: '用户不存在' });
   res.json(user);
 });
 
-// 更新用户
 router.put('/:id', (req, res) => {
   const { displayName, role, phone, unit, status } = req.body;
   const fields = [];
@@ -43,7 +38,6 @@ router.put('/:id', (req, res) => {
   res.json({ success: true });
 });
 
-// 删除用户
 router.delete('/:id', (req, res) => {
   db.prepare("UPDATE users SET status = 'disabled' WHERE id = ?").run(req.params.id);
   res.json({ success: true });

@@ -9,8 +9,7 @@ import { onMounted, onUnmounted } from 'vue'
 import { getWS, destroyWS } from '@/utils/websocket'
 
 onMounted(() => {
-  // 只在有登录 token 时才建立 WebSocket 连接
-  // 避免登录页也反复重连抛出 "无效 token" 错误
+  // 只有已登录才建 WebSocket，不然登录页也会一直重连报 token 无效
   if (localStorage.getItem('token')) {
     getWS()
   }

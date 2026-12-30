@@ -6,9 +6,6 @@ const { v4: uuidv4 } = require('uuid');
 const crypto = require('crypto');
 const { generateToken, authMiddleware, requireRole } = require('../middleware/auth');
 
-// ==================== 公开接口 ====================
-
-// 用户登录
 router.post('/login', async (req, res) => {
   try {
     const { username, password } = req.body;
@@ -42,7 +39,7 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// 公开注册（使用邀请码）
+// 公开注册——需有效邀请码，注册后状态为 pending，等管理员审核
 router.post('/register', async (req, res) => {
   try {
     const { username, password, displayName, phone, inviteCode } = req.body;
@@ -88,7 +85,6 @@ router.post('/register', async (req, res) => {
   }
 });
 
-// 检查用户名是否可用
 router.get('/check-username', (req, res) => {
   const { username } = req.query;
   if (!username) return res.status(400).json({ error: '缺少用户名参数' });
@@ -96,9 +92,8 @@ router.get('/check-username', (req, res) => {
   res.json({ available: !existing });
 });
 
-// ==================== 管理员接口 ====================
+// -- 邀请码管理 --
 
-// 生成邀请码
 router.post('/invite-codes', authMiddleware, requireRole('admin'), async (req, res) => {
   try {
     const { count = 1, expiresInDays } = req.body;
@@ -132,7 +127,6 @@ router.post('/invite-codes', authMiddleware, requireRole('admin'), async (req, r
   }
 });
 
-// 获取邀请码列表
 router.get('/invite-codes', authMiddleware, requireRole('admin'), (req, res) => {
   try {
     const codes = db.prepare(`
@@ -149,7 +143,6 @@ router.get('/invite-codes', authMiddleware, requireRole('admin'), (req, res) => 
   }
 });
 
-// 停用邀请码
 router.delete('/invite-codes/:id', authMiddleware, requireRole('admin'), (req, res) => {
   try {
     db.prepare('UPDATE invite_codes SET is_active = 0 WHERE id = ?').run(req.params.id);
@@ -160,23 +153,24 @@ router.delete('/invite-codes/:id', authMiddleware, requireRole('admin'), (req, r
   }
 });
 
-// 获取待审核用户列表
+// -- 用户审核 --
+
 router.get('/pending-users', authMiddleware, requireRole('admin'), (req, res) => {
   try {
-    const users = db.prepare(`
+    const pendingUsers = db.prepare(`
       SELECT id, username, display_name as displayName, role, phone, unit,
              invite_code, status, created_at
       FROM users WHERE status = 'pending'
       ORDER BY created_at ASC
     `).all();
-    res.json(users);
+    res.json(pendingUsers);
   } catch (err) {
     console.error('获取待审核用户失败:', err);
     res.status(500).json({ error: '获取失败' });
   }
 });
 
-// 审核用户（通过/拒绝）
+// 审核通过：激活账号；拒绝：禁用并释放邀请码，允许同一邀请码重新注册
 router.put('/pending-users/:id', authMiddleware, requireRole('admin'), (req, res) => {
   try {
     const { action } = req.body;
@@ -184,14 +178,14 @@ router.put('/pending-users/:id', authMiddleware, requireRole('admin'), (req, res
       return res.status(400).json({ error: 'action 必须为 approve 或 reject' });
     }
 
-    const user = db.prepare('SELECT * FROM users WHERE id = ? AND status = ?').get(req.params.id, 'pending');
-    if (!user) return res.status(404).json({ error: '用户不存在或无需审核' });
+    const pendingUser = db.prepare('SELECT * FROM users WHERE id = ? AND status = ?').get(req.params.id, 'pending');
+    if (!pendingUser) return res.status(404).json({ error: '用户不存在或无需审核' });
 
     if (action === 'approve') {
       db.prepare("UPDATE users SET status = 'active', updated_at = datetime('now','localtime') WHERE id = ?").run(req.params.id);
     } else {
-      if (user.invite_code) {
-        db.prepare('UPDATE invite_codes SET used_by = NULL, used_at = NULL, is_active = 1 WHERE code = ?').run(user.invite_code);
+      if (pendingUser.invite_code) {
+        db.prepare('UPDATE invite_codes SET used_by = NULL, used_at = NULL, is_active = 1 WHERE code = ?').run(pendingUser.invite_code);
       }
       db.prepare("UPDATE users SET status = 'disabled', updated_at = datetime('now','localtime') WHERE id = ?").run(req.params.id);
     }
@@ -203,9 +197,8 @@ router.put('/pending-users/:id', authMiddleware, requireRole('admin'), (req, res
   }
 });
 
-// ==================== 内部接口（管理员预建账号）====================
+// -- 管理员预建账号，跳过邀请码流程，注册即 active --
 
-// 管理员创建用户（不校验邀请码，状态直接 active）
 router.post('/admin-create', authMiddleware, requireRole('admin'), async (req, res) => {
   try {
     const { username, password, displayName, role, phone } = req.body;
@@ -250,14 +243,12 @@ router.post('/admin-create', authMiddleware, requireRole('admin'), async (req, r
   }
 });
 
-// 获取当前用户信息
 router.get('/me', authMiddleware, (req, res) => {
-  const user = db.prepare("SELECT id, username, display_name as displayName, role, phone, unit, status, created_at FROM users WHERE id = ?").get(req.user.id);
-  if (!user) return res.status(404).json({ error: '用户不存在' });
-  res.json(user);
+  const currentUser = db.prepare("SELECT id, username, display_name as displayName, role, phone, unit, status, created_at FROM users WHERE id = ?").get(req.user.id);
+  if (!currentUser) return res.status(404).json({ error: '用户不存在' });
+  res.json(currentUser);
 });
 
-// 刷新 Token
 router.post('/refresh', authMiddleware, (req, res) => {
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
   if (!user) return res.status(404).json({ error: '用户不存在' });
@@ -265,7 +256,6 @@ router.post('/refresh', authMiddleware, (req, res) => {
   res.json({ token });
 });
 
-// 修改密码
 router.put('/password', authMiddleware, async (req, res) => {
   try {
     const { oldPassword, newPassword } = req.body;
@@ -290,14 +280,13 @@ router.put('/password', authMiddleware, async (req, res) => {
   }
 });
 
-// 修改个人资料
 router.put('/profile', authMiddleware, async (req, res) => {
   try {
     const { displayName, phone, unit } = req.body;
     if (!displayName) return res.status(400).json({ error: '姓名不能为空' });
     db.prepare("UPDATE users SET display_name = ?, phone = ?, unit = ?, updated_at = datetime('now','localtime') WHERE id = ?").run(displayName, phone || null, unit || null, req.user.id);
-    const user = db.prepare("SELECT id, username, display_name as displayName, role, phone, unit, status FROM users WHERE id = ?").get(req.user.id);
-    res.json({ success: true, user });
+    const updatedUser = db.prepare("SELECT id, username, display_name as displayName, role, phone, unit, status FROM users WHERE id = ?").get(req.user.id);
+    res.json({ success: true, user: updatedUser });
   } catch (err) {
     console.error('更新个人资料失败:', err);
     res.status(500).json({ error: '更新失败' });

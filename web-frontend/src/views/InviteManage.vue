@@ -3,7 +3,7 @@
     <Sidebar />
     <div class="app-main">
       <div class="top-bar">
-        <h1>🔑 邀请码管理</h1>
+        <h1>邀请码管理</h1>
         <div class="flex gap-8">
           <button class="btn btn-primary" @click="generateInviteCodes">＋ 生成邀请码</button>
           <button class="btn" @click="$router.push('/admin')">← 返回系统管理</button>

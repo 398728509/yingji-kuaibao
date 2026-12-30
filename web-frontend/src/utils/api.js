@@ -6,14 +6,14 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' }
 })
 
-// 请求拦截器
+// 请求统一带上登录令牌
 api.interceptors.request.use(config => {
   const token = localStorage.getItem('token')
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
-// 响应拦截器
+// 401 时清除登录态并回到登录页
 api.interceptors.response.use(
   res => res,
   err => {
@@ -27,7 +27,6 @@ api.interceptors.response.use(
 
 export default api
 
-// API 方法
 export const eventAPI = {
   list: (status) => api.get('/events', { params: { status } }),
   get: (id) => api.get(`/events/${id}`),
@@ -91,20 +90,20 @@ export const templateAPI = {
 
 export const uploadAPI = {
   upload: (file, onProgress) => {
-    const form = new FormData();
-    form.append('file', file);
+    const form = new FormData()
+    form.append('file', file)
     return api.post('/upload', form, {
       headers: { 'Content-Type': 'multipart/form-data' },
       onUploadProgress: onProgress
-    });
+    })
   },
   uploadPhotos: (files, onProgress) => {
-    const form = new FormData();
-    files.forEach(f => form.append('photos', f));
+    const form = new FormData()
+    files.forEach(f => form.append('photos', f))
     return api.post('/upload/photos', form, {
       headers: { 'Content-Type': 'multipart/form-data' },
       onUploadProgress: onProgress
-    });
+    })
   }
 }
 

@@ -58,6 +58,12 @@ const routes = [
     component: () => import('@/views/UserManage.vue')
   },
   {
+    path: '/admin/report-upload',
+    name: 'ReportUpload',
+    meta: { roles: ['admin'] },
+    component: () => import('@/views/ReportUpload.vue')
+  },
+  {
     path: '/admin',
     name: 'Admin',
     component: () => import('@/views/Admin.vue')

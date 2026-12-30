@@ -15,3 +15,7 @@ uploads/feishu-photos/*
 uploads/feishu-files/*
 !uploads/feishu-photos/.gitkeep
 !uploads/feishu-files/.gitkeep
+
+# 修正：uploads 规则未锚定目录，导致 backend/uploads 下业务文件未被忽略
+/backend/uploads/*
+!/backend/uploads/.gitkeep

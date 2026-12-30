@@ -1,9 +1,5 @@
 const { validationResult } = require('express-validator');
 
-/**
- * 验证中间件 - express-validator 校验结果处理
- * 用在路由校验规则链的最后
- */
 function validate(req, res, next) {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {

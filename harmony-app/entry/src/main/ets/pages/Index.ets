@@ -38,7 +38,7 @@ struct IndexPage {
     Column() {
       // 顶部标题栏
       Row() {
-        Text('🚨 应急快报')
+        Text('应急快报')
           .fontSize(20)
           .fontWeight(FontWeight.Bold)
         Blank()
@@ -51,7 +51,7 @@ struct IndexPage {
       // 进行中事件卡片
       if (this.currentEvent) {
         Column() {
-          Text('⏳ 进行中')
+          Text('进行中')
             .fontSize(11)
             .fontColor('#ffffff')
             .backgroundColor('rgba(255,255,255,0.2)')
@@ -65,7 +65,7 @@ struct IndexPage {
             .fontColor('#ffffff')
             .margin({ bottom: 4 })
 
-          Text(`📍 ${this.currentEvent.location} · ${this.currentEvent.created_at}`)
+          Text(`${this.currentEvent.location} · ${this.currentEvent.created_at}`)
             .fontSize(12)
             .fontColor('rgba(255,255,255,0.7)')
             .margin({ bottom: 12 })
@@ -108,18 +108,17 @@ struct IndexPage {
         .width('100%')
 
       Row() {
-        this.QuickBtn('✏️', '文字', () => {
+        this.QuickBtn('', '文字', () => {
           router.pushUrl({ url: 'pages/MaterialInput', params: { eventId: this.currentEvent?.id, type: 'text' } });
         })
-        this.QuickBtn('📷', '拍照', () => {
+        this.QuickBtn('', '拍照', () => {
           router.pushUrl({ url: 'pages/MaterialInput', params: { eventId: this.currentEvent?.id, type: 'photo' } });
         })
-        this.QuickBtn('🎤', '语音', () => {
+        this.QuickBtn('', '语音', () => {
           router.pushUrl({ url: 'pages/MaterialInput', params: { eventId: this.currentEvent?.id, type: 'voice' } });
         })
         // 视频延后到 P1
         Column() {
-          Text('🎬').fontSize(22)
           Text('视频').fontSize(11).fontColor('#999')
         }
         .width(72).height(72)
@@ -158,12 +157,12 @@ struct IndexPage {
 
       // 底部导航
       Row() {
-        this.NavItem('🏠', '首页', true)
-        this.NavItem('📋', '事件', false, () => {
+        this.NavItem('', '首页', true)
+        this.NavItem('', '事件', false, () => {
           router.pushUrl({ url: 'pages/EventList' });
         })
-        this.NavItem('📂', '历史', false)
-        this.NavItem('👤', '我的', false)
+        this.NavItem('', '历史', false)
+        this.NavItem('', '我的', false)
       }
       .width('100%')
       .padding({ top: 8, bottom: 8 })

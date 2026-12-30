@@ -51,7 +51,7 @@ struct EventListPage {
               }
               .width('100%')
 
-              Text(`📍 ${event.location}`)
+              Text(`${event.location}`)
                 .fontSize(12)
                 .fontColor('#666')
                 .width('100%')

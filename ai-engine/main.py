@@ -23,10 +23,7 @@ class AIEngine:
             self.headers['X-APIG-AppCode'] = HUAWEI_AI_APPCODE
 
     def voice_to_text(self, audio_path: str) -> str:
-        """
-        语音转文字
-        调用华为云语音识别服务
-        """
+        """调用华为云语音识别。"""
         if not HUAWEI_AI_APPCODE:
             return "(语音转文字服务未配置)"
 
@@ -48,10 +45,7 @@ class AIEngine:
         return ""
 
     def image_ocr(self, image_path: str) -> str:
-        """
-        图片 OCR 识别
-        调用华为云 OCR 服务
-        """
+        """调用华为云 OCR 识别。"""
         if not HUAWEI_AI_APPCODE:
             return ""
 
@@ -73,9 +67,7 @@ class AIEngine:
         return ""
 
     def classify_material(self, text: str) -> str:
-        """
-        素材分类：判断属于哪个快报板块
-        """
+        """素材分类：判断属于哪个快报板块。"""
         keywords_map = {
             'casualties': ['死亡', '受伤', '失联', '伤亡', '遇难', '被困', '送医', '重症'],
             'response_progress': ['救援', '疏散', '出动', '消防', '搜救', '医疗队', '安置', '帐篷', '物资'],
@@ -89,9 +81,7 @@ class AIEngine:
         return 'event_overview'
 
     def generate_summary(self, sections: List[Dict]) -> str:
-        """
-        生成快报摘要
-        """
+        """汇总成快报摘要。"""
         all_items = []
         for sec in sections:
             all_items.extend(sec.get('items', []))
@@ -103,9 +93,7 @@ class AIEngine:
         return summary
 
     def process_materials(self, materials: List[Dict]) -> Dict:
-        """
-        处理素材列表，生成结构化快报内容
-        """
+        """处理素材，产出结构化快报内容。"""
         sections = {
             'event_overview': {'title': '事件概况', 'items': [], 'sources': []},
             'casualties': {'title': '伤亡情况', 'items': [], 'sources': []},
@@ -131,7 +119,6 @@ class AIEngine:
                 result.append(sec)
 
         return result
-
 
 # 简易 HTTP 服务（可选，用于独立部署）
 from http.server import HTTPServer, BaseHTTPRequestHandler
@@ -175,12 +162,10 @@ class AIHandler(BaseHTTPRequestHandler):
             'endpoints': ['/voice-to-text', '/ocr', '/classify', '/generate-summary', '/process-materials']
         }).encode())
 
-
 def start_ai_server(port: int = 5000):
     server = HTTPServer(('0.0.0.0', port), AIHandler)
-    print(f"🤖 AI 引擎启动 - 端口 {port}")
+    print(f"AI 引擎启动 - 端口 {port}")
     server.serve_forever()
-
 
 if __name__ == '__main__':
     start_ai_server()

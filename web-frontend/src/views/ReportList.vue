@@ -3,10 +3,10 @@
     <Sidebar />
     <div class="app-main">
       <div class="top-bar">
-        <h1>📄 快报列表</h1>
+        <h1>快报列表</h1>
         <div class="flex gap-8">
           <button class="btn btn-primary" @click="manualGenerate" :disabled="generating">
-            {{ generating ? '生成中...' : '⏱ 手动生成' }}
+            {{ generating ? '生成中...' : '手动生成' }}
           </button>
           <button class="btn" @click="$router.push(`/events/${$route.params.id}`)">← 返回事件</button>
         </div>

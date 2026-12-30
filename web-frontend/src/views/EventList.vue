@@ -3,7 +3,7 @@
     <Sidebar />
     <div class="app-main">
       <div class="top-bar">
-        <h1>🚨 事件管理</h1>
+        <h1>事件管理</h1>
         <button class="btn btn-primary" @click="showCreate = true">＋ 新建事件</button>
       </div>
 
@@ -56,7 +56,6 @@
         </table>
       </div>
 
-      <!-- Create Modal -->
       <div v-if="showCreate" class="modal-overlay" @click.self="showCreate = false">
         <div class="modal">
           <h2>新建事件</h2>

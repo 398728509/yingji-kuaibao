@@ -1,25 +1,17 @@
-/**
- * 华为云 AI 服务集成
- * 提供：语音转文字 (ASR)、图片 OCR、通用文本处理
- */
+// 华为云 AI 服务集成（ASR / OCR / 文本分类）
 const https = require('https');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-// 华为云 AI 配置
 const HUAWEI_AI_CONFIG = {
   appCode: process.env.HUAWEI_AI_APPCODE || '',
-  // 语音识别
   asrUrl: 'https://api.huaweicloud.com/v1/voice/asr',
-  // OCR
   ocrUrl: 'https://api.huaweicloud.com/v1/ocr/general',
 };
 
-/**
- * 带 AppCode 认证的华为云 API 请求
- */
+// 统一封装华为云 API 请求，AppCode 认证
 function huaweiRequest(url, payload) {
   return new Promise((resolve, reject) => {
     if (!HUAWEI_AI_CONFIG.appCode) {
@@ -58,12 +50,7 @@ function huaweiRequest(url, payload) {
   });
 }
 
-/**
- * 语音转文字
- * @param {string} audioPath - 语音文件本地路径
- * @param {number} sampleRate - 采样率，默认16000
- * @returns {Promise<string>} 转写结果文本
- */
+// 语音转文字
 async function voiceToText(audioPath, sampleRate = 16000) {
   try {
     if (!fs.existsSync(audioPath)) {
@@ -85,11 +72,7 @@ async function voiceToText(audioPath, sampleRate = 16000) {
   }
 }
 
-/**
- * 图片 OCR 识别
- * @param {string} imagePath - 图片文件本地路径
- * @returns {Promise<string>} OCR 提取的文字
- */
+// 图片 OCR 识别
 async function imageOcr(imagePath) {
   try {
     if (!fs.existsSync(imagePath)) {
@@ -118,11 +101,7 @@ async function imageOcr(imagePath) {
   }
 }
 
-/**
- * 素材文本分类
- * @param {string} text - 文本内容
- * @returns {string} 分类标签
- */
+// 素材文本分类
 function classifyMaterial(text) {
   const keywords = {
     casualties: ['死亡', '受伤', '失联', '伤亡', '遇难', '被困', '送医', '重症', '轻伤', '重伤', '遗体'],
@@ -139,11 +118,7 @@ function classifyMaterial(text) {
   return 'event_overview';
 }
 
-/**
- * 检测素材中的矛盾信息
- * @param {Array} materials - 素材数组
- * @returns {Array} 矛盾信息列表
- */
+// 检测素材中的矛盾信息
 function detectConflicts(materials) {
   const conflicts = [];
 

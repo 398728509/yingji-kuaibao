@@ -4,16 +4,15 @@
     <div class="app-main">
       <div class="top-bar">
         <div>
-          <h1>📊 指挥看板</h1>
+          <h1>指挥看板</h1>
           <p style="font-size:13px;color:var(--text-light);margin-top:4px;">实时态势总览 · 最后更新 {{ lastRefresh }}</p>
         </div>
         <div class="flex gap-8">
-          <button class="btn" @click="refreshAll">🔄 刷新</button>
-          <button class="btn btn-success" onclick="window.print()">🖨️ 打印简报</button>
+          <button class="btn" @click="refreshAll">刷新</button>
+          <button class="btn btn-success" onclick="window.print()">打印简报</button>
         </div>
       </div>
 
-      <!-- 统计卡片 -->
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;">
         <div class="card" style="padding:16px;text-align:center;cursor:pointer;" @click="activeCount > 0 && $router.push('/events')">
           <div style="font-size:28px;color:var(--danger);font-weight:700;">{{ activeCount }}</div>
@@ -33,10 +32,9 @@
         </div>
       </div>
 
-      <!-- 事件卡片列表 -->
       <div class="card">
         <div class="card-title">
-          <span>🚨 全部事件</span>
+          <span>全部事件</span>
           <div class="flex gap-8">
             <button :class="['btn btn-sm', evFilter === 'active' ? 'btn-primary' : '']" @click="evFilter = 'active'">进行中</button>
             <button :class="['btn btn-sm', evFilter === 'all' ? 'btn-primary' : '']" @click="evFilter = 'all'">全部</button>
@@ -51,7 +49,7 @@
             <div style="flex:1;margin-left:12px;">
               <div style="font-weight:600;">{{ e.title }}</div>
               <div style="font-size:12px;color:var(--text-light);">
-                📍 {{ e.location }} · {{ e.materialCount }}条素材 · {{ e.reportCount }}期快报
+                {{ e.location }} · {{ e.materialCount }}条素材 · {{ e.reportCount }}期快报
               </div>
             </div>
             <div style="text-align:right;flex-shrink:0;margin-right:12px;">
@@ -66,7 +64,6 @@
             </div>
           </div>
 
-          <!-- 点击跳转事件详情页面 -->
         </div>
       </div>
     </div>
@@ -92,7 +89,7 @@ const activeCount = computed(() => events.value.filter(e => e.status === 'active
 const totalMaterials = computed(() => events.value.reduce((s, e) => s + (e.materialCount || 0), 0))
 const totalReports = computed(() => events.value.reduce((s, e) => s + (e.reportCount || 0), 0))
 const pendingReview = computed(() => {
-  // simplified - just shows events with reports
+  // 简化为统计已出快报的事件数
   return events.value.filter(e => (e.reportCount || 0) > 0).length
 })
 
@@ -102,11 +99,11 @@ function formatTime(t) {
 }
 
 async function refreshAll() {
-  const [evtRes] = await Promise.all([eventAPI.list()])
+  const evtRes = await eventAPI.list()
   events.value = evtRes.data
   lastRefresh.value = new Date().toLocaleTimeString('zh-CN')
 
-  // Preload reports for active events — 并行拉取
+  // 预加载活跃事件的最新快报，并行拉取
   const activeEvents = events.value.filter(e => e.status === 'active')
   if (activeEvents.length > 0) {
     const results = await Promise.allSettled(
@@ -120,7 +117,7 @@ async function refreshAll() {
   }
 }
 
-// Auto-refresh every 30s
+// 每 30 秒自动刷新一次
 let timer = null
 
 function handleWs(e) {

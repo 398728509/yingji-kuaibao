@@ -67,7 +67,7 @@ struct MaterialInputPage {
 
       if (this.submitted) {
         Column() {
-          Text('✅ 已提交')
+          Text('已提交')
             .fontSize(18).fontColor('#52c41a').fontWeight(FontWeight.Bold)
           Text('素材已成功上报，将纳入下一期快报')
             .fontSize(13).fontColor('#666').margin({ top: 8 })
@@ -95,7 +95,7 @@ struct MaterialInputPage {
             } else if (this.inputType === 'photo') {
               Column() {
                 Row() {
-                  Text('📷').fontSize(48)
+                  Text('').fontSize(48)
                 }
                 .width(120).height(120)
                 .backgroundColor('#fef7e8')
@@ -115,7 +115,7 @@ struct MaterialInputPage {
             } else if (this.inputType === 'voice') {
               Column() {
                 Row() {
-                  Text('🎤').fontSize(48)
+                  Text('').fontSize(48)
                 }
                 .width(120).height(120)
                 .backgroundColor('#f6ffed')

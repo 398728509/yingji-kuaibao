@@ -16,9 +16,9 @@ async function seed() {
   if (!existing) {
     db.prepare('INSERT INTO users (id, username, password_hash, display_name, role, phone) VALUES (?, ?, ?, ?, ?, ?)')
       .run(uuidv4(), 'admin', passwordHash, '管理员', 'admin', '13800000000');
-    console.log('✅ 管理员账号创建成功: admin / admin123');
+    console.log('管理员账号创建成功: admin / admin123');
   } else {
-    console.log('ℹ️ 管理员账号已存在');
+    console.log('管理员账号已存在');
   }
 
   // Also create demo accounts
@@ -33,15 +33,15 @@ async function seed() {
     if (!exists) {
       db.prepare('INSERT INTO users (id, username, password_hash, display_name, role, phone) VALUES (?, ?, ?, ?, ?, ?)')
         .run(uuidv4(), acc.username, passwordHash, acc.displayName, acc.role, acc.phone);
-      console.log('✅ 用户创建成功:', acc.username, '/ ' + defaultPassword);
+      console.log('用户创建成功:', acc.username, '/ ' + defaultPassword);
     }
   }
 }
 
 seed().then(() => {
-  console.log('🎉 种子数据完成！');
+  console.log('种子数据完成！');
   process.exit(0);
 }).catch(err => {
-  console.error('❌ 种子数据失败:', err);
+  console.error('种子数据失败:', err);
   process.exit(1);
 });

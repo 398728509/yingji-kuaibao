@@ -3,7 +3,7 @@
     <Sidebar />
     <div class="app-main">
       <div class="top-bar">
-        <h1>👥 用户管理</h1>
+        <h1>用户管理</h1>
         <div class="flex gap-8">
           <button class="btn btn-primary" @click="showAddUser = true">＋ 添加用户</button>
           <button class="btn" @click="$router.push('/admin')">← 返回系统管理</button>
@@ -26,7 +26,6 @@
         </table>
       </div>
 
-      <!-- Add User Modal -->
       <div v-if="showAddUser" class="modal-overlay" @click.self="showAddUser = false">
         <div class="modal">
           <h2>添加用户</h2>
@@ -62,7 +61,6 @@
         </div>
       </div>
 
-      <!-- Edit User Modal -->
       <div v-if="showEditUser" class="modal-overlay" @click.self="showEditUser = false">
         <div class="modal">
           <h2>编辑用户</h2>

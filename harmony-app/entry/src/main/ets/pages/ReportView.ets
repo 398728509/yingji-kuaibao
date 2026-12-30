@@ -47,7 +47,7 @@ struct ReportViewPage {
         Column() {
           if (this.report) {
             Row() {
-              Text(this.report.status === 'final' ? '✓ 已定稿' : '📝 待审阅')
+              Text(this.report.status === 'final' ? '已定稿' : '待审阅')
                 .fontSize(11).fontColor('#fff')
                 .backgroundColor(this.report.status === 'final' ? '#52c41a' : '#fa8c16')
                 .borderRadius(8).padding({ left: 6, right: 6, top: 2, bottom: 2 })

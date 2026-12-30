@@ -1,10 +1,9 @@
 const express = require('express');
 const router = express.Router();
 
-// 发送飞书消息
 router.post('/send', async (req, res) => {
   const { target, targetType, content } = req.body;
-  // targetType: 'chat_id' | 'open_id' | 'user_id'
+  // targetType: 'chat_id' | 'open_id' | 'user_id'，默认 chat_id
   if (!target || !content) {
     return res.status(400).json({ error: '缺少必填字段: target, content' });
   }
@@ -24,7 +23,7 @@ router.post('/send', async (req, res) => {
     });
     res.json({ success: true, data: result });
   } catch (err) {
-    console.error('❌ 飞书发送消息失败:', err);
+    console.error('飞书发送消息失败:', err);
     res.status(500).json({ error: err.message || '发送失败' });
   }
 });

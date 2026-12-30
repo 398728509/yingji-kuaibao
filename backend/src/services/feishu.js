@@ -8,7 +8,6 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
 const { db } = require('../models/database');
 
-// ===== 常量配置 =====
 const REPORTER_USERNAME = 'ceshi1';
 const MaterialModel = require('../models/Material');
 const { broadcast } = require('../websocket');
@@ -18,7 +17,6 @@ const { triggerGenerate } = require('./reportScheduler');
 const IMAGE_DIR = path.join(__dirname, '..', '..', 'uploads', 'feishu-photos');
 if (!fs.existsSync(IMAGE_DIR)) fs.mkdirSync(IMAGE_DIR, { recursive: true });
 
-// ===== 事件分发器 =====
 const eventDispatcher = new EventDispatcher({}).register({
   'im.message.receive_v1': async (data) => {
     const event = data.event || data;
@@ -31,7 +29,15 @@ const eventDispatcher = new EventDispatcher({}).register({
     const chatType = message.chat_type;
     const openChatId = message.chat_id;
 
-    // === 文本消息处理 ===
+        // 消息去重：同一 message_id 60秒内不重复处理
+    if (message.message_id && processedMessages.has(message.message_id) && (Date.now() - processedMessages.get(message.message_id)) < DEDUP_TTL) {
+      console.log('跳过重复消息:', message.message_id.substring(0, 15) + '...');
+      return;
+    }
+    if (message.message_id) {
+      processedMessages.set(message.message_id, Date.now());
+    }
+
     if (message.message_type === 'text') {
       let text = '';
       try {
@@ -60,14 +66,13 @@ const eventDispatcher = new EventDispatcher({}).register({
           });
         }
       } catch (err) {
-        console.error('❌ 处理飞书消息失败:', err.message);
+        console.error('处理飞书消息失败:', err.message);
       }
     }
 
-    // === 图片消息处理 ===
     if (message.message_type === 'image') {
       try {
-        console.log('[📷 收到飞书图片]');
+        console.log('[收到飞书图片]');
         const { image_key } = JSON.parse(message.content);
         if (!image_key) return;
 
@@ -84,14 +89,13 @@ const eventDispatcher = new EventDispatcher({}).register({
           });
         }
       } catch (err) {
-        console.error('❌ 处理飞书图片失败:', err.message);
+        console.error('处理飞书图片失败:', err.message);
       }
     }
 
-    // === 文件消息处理（视频/音频等） ===
     if (message.message_type === 'file') {
       try {
-        console.log('[🎥 收到飞书文件]');
+        console.log('[收到飞书文件]');
         const { file_key } = JSON.parse(message.content);
         if (!file_key) return;
 
@@ -108,18 +112,17 @@ const eventDispatcher = new EventDispatcher({}).register({
           });
         }
       } catch (err) {
-        console.error('❌ 处理飞书文件失败:', err.message);
+        console.error('处理飞书文件失败:', err.message);
       }
     }
 
-    // === 视频消息处理（飞书视频类型为 media） ===
     if (message.message_type === 'media') {
       try {
-        console.log('[🎬 收到飞书视频]');
+        console.log('[收到飞书视频]');
         const { file_key, image_key } = JSON.parse(message.content);
         // file_key 是视频文件 key，image_key 是封面图 key
         if (!file_key) {
-          console.error('❌ 视频消息缺少 file_key');
+          console.error('视频消息缺少 file_key');
           return;
         }
 
@@ -136,17 +139,16 @@ const eventDispatcher = new EventDispatcher({}).register({
           });
         }
       } catch (err) {
-        console.error('❌ 处理飞书视频失败:', err.message);
+        console.error('处理飞书视频失败:', err.message);
       }
     }
   }
 });
 
-// ===== 飞书客户端 =====
 const APP_ID = process.env.FEISHU_APP_ID;
 const APP_SECRET = process.env.FEISHU_APP_SECRET;
 if (!APP_ID || !APP_SECRET) {
-  console.warn('⚠️ 未配置 FEISHU_APP_ID / FEISHU_APP_SECRET，飞书机器人未启动');
+  console.warn('未配置 FEISHU_APP_ID / FEISHU_APP_SECRET，飞书机器人未启动');
 }
 
 const feishuClient = (APP_ID && APP_SECRET) ? new Client({
@@ -156,11 +158,18 @@ const feishuClient = (APP_ID && APP_SECRET) ? new Client({
   domain: Domain.Feishu
 }) : null;
 
-// ===== 用户会话状态 =====
 const userSessions = new Map();
+const processedMessages = new Map(); // message_id -> timestamp
+const DEDUP_TTL = 60000; // 1分钟内去重
 
+// 定期清理过期消息ID
+setInterval(() => {
+  const now = Date.now();
+  for (const [id, ts] of processedMessages) {
+    if (now - ts > DEDUP_TTL) processedMessages.delete(id);
+  }
+}, 120000);
 
-// ===== 获取或创建会话（获取活跃事件） =====
 function getOrCreateSession(chatId) {
   let session = userSessions.get(chatId);
   if (!session) {
@@ -177,13 +186,12 @@ function getOrCreateSession(chatId) {
   return session;
 }
 
-// ===== 处理图片消息 =====
 async function handleImageMessage(imageKey, messageId, chatId, openId) {
   const session = getOrCreateSession(chatId);
-  if (!session) return '❌ 系统中暂无事件，请先在后台创建事件。';
+  if (!session) return '系统中暂无事件，请先在后台创建事件。';
 
   const reporter = getReporterByOpenId(openId);
-  if (!reporter) return '❌ 无法获取上报人信息';
+  if (!reporter) return '无法获取上报人信息';
 
   try {
     // 使用 messageResource 接口下载用户发送的图片（需要 message_id + file_key）
@@ -236,64 +244,32 @@ async function handleImageMessage(imageKey, messageId, chatId, openId) {
     // 触发快报生成
     triggerGenerate(session.eventId);
 
-    // === OCR 识别图片中的文字 ===
-    try {
-      const ocrText = await extractTextFromImage(filePath);
-      if (ocrText && ocrText.length > 3) {
-        // 有文字内容 - 额外写入一条文字素材
-        const ocrMaterial = MaterialModel.create({
-          eventId: session.eventId,
-          userId: reporter.id,
-          type: 'text',
-          content: '📷 图片识别: ' + ocrText,
-          tags: '飞书上报表（OCR）'
-        });
+    // OCR识别（异步，不阻塞回复）
+    processImageOcr(filePath, session.eventId, reporter.id, material.id);
 
-        // 更新图片素材的 ocr_text
-        db.prepare('UPDATE materials SET ocr_text = ? WHERE id = ?').run(ocrText, material.id);
-
-        // 广播文字素材通知
-        broadcast({
-          type: 'material_created',
-          eventId: session.eventId,
-          materialId: ocrMaterial.id,
-          userId: reporter.id,
-          type: 'text'
-        });
-
-        console.log('📝 OCR写入文字素材成功:', ocrText.substring(0, 50));
-      } else {
-        // 更新图片素材的 ocr_text 为空（无文字图片）
-        db.prepare('UPDATE materials SET ocr_text = ? WHERE id = ?').run('', material.id);
-      }
-    } catch (ocrErr) {
-      console.error('❌ OCR处理异常:', ocrErr.message);
-    }
-
-    return '✅ 图片素材已提交\n' +
-      '━━━━━━━━━━━━━━━━\n' +
-      '🆔 事件: ' + session.eventTitle + '\n' +
-      '👤 上报人: ' + reporter.display_name + '\n' +
-      '📸 图片大小: ' + (fileSize / 1024).toFixed(1) + ' KB\n' +
-      '━━━━━━━━━━━━━━━━\n' +
-      '💡 发送文字消息将继续上报文字素材';
+    return '图片素材已提交\n' +
+      '\n' +
+      '事件: ' + session.eventTitle + '\n' +
+      '上报人: ' + reporter.display_name + '\n' +
+      '图片大小: ' + (fileSize / 1024).toFixed(1) + ' KB\n' +
+      '\n' +
+      '发送文字消息将继续上报文字素材';
 
   } catch (err) {
-    console.error('❌ 下载/提交图片失败:', err.message);
-    return '❌ 图片素材提交失败: ' + err.message;
+    console.error('下载/提交图片失败:', err.message);
+    return '图片素材提交失败: ' + err.message;
   }
 }
 
-// ===== 处理文件消息（视频/音频） =====
 const FILE_DIR = path.join(__dirname, '..', '..', 'uploads', 'feishu-files');
 if (!fs.existsSync(FILE_DIR)) fs.mkdirSync(FILE_DIR, { recursive: true });
 
 async function handleFileMessage(fileKey, messageId, chatId, openId) {
   const session = getOrCreateSession(chatId);
-  if (!session) return '❌ 系统中暂无事件，请先在后台创建事件。';
+  if (!session) return '系统中暂无事件，请先在后台创建事件。';
 
   const reporter = getReporterByOpenId(openId);
-  if (!reporter) return '❌ 无法获取上报人信息';
+  if (!reporter) return '无法获取上报人信息';
 
   try {
     // 使用 messageResource 接口下载文件
@@ -356,29 +332,23 @@ async function handleFileMessage(fileKey, messageId, chatId, openId) {
     // 触发快报生成
     triggerGenerate(session.eventId);
 
-    const emoji = isVideo ? '🎬' : '🎤';
     const typeLabel = isVideo ? '视频' : '音频';
 
-    return '✅ ' + typeLabel + '素材已提交\n' +
-      '━━━━━━━━━━━━━━━━\n' +
-      '🆔 事件: ' + session.eventTitle + '\n' +
-      '👤 上报人: ' + reporter.display_name + '\n' +
-      emoji + ' 文件大小: ' + (fileSize / 1024).toFixed(1) + ' KB\n' +
-      '📁 格式: ' + ext.toUpperCase() + '\n' +
-      '━━━━━━━━━━━━━━━━\n' +
-      '💡 发送文字消息将继续上报文字素材';
+    return typeLabel + '素材已提交\n' +
+      '\n' +
+      '事件: ' + session.eventTitle + '\n' +
+      '上报人: ' + reporter.display_name + '\n' +
+      '文件大小: ' + (fileSize / 1024).toFixed(1) + ' KB\n' +
+      '格式: ' + ext.toUpperCase() + '\n' +
+      '\n' +
+      '发送文字消息将继续上报文字素材';
 
   } catch (err) {
-    console.error('❌ 下载/提交文件失败:', err.message);
-    return '❌ ' + err.message;
+    console.error('下载/提交文件失败:', err.message);
+    return err.message;
   }
 }
 
-// ===== 以下文本消息处理代码不变 =====
-
-// ===== 消息处理入口 =====
-
-// ===== 根据飞书open_id获取上报人 =====
 function getReporterByOpenId(openId) {
   if (openId) {
     const user = db.prepare("SELECT id, display_name FROM users WHERE feishu_open_id = ? AND status = 'active'").get(openId);
@@ -388,16 +358,46 @@ function getReporterByOpenId(openId) {
   return db.prepare("SELECT id, display_name FROM users WHERE username = ?").get(REPORTER_USERNAME);
 }
 
-// ===== 通过飞书open_id获取用户名（简化版，不依赖Contact API权限） =====
 function getSimpleUserName(openId) {
   // 没有通讯录权限，生成一个可读的用户名
   return '飞书用户_' + (openId ? openId.substring(openId.length - 6) : 'unknown');
 }
 
+async function processImageOcr(filePath, eventId, reporterId, materialId) {
+  if (!filePath) return;
+  // 解析 filePath 为绝对路径
+  const cleanPath = filePath.startsWith('/') ? filePath.substring(1) : filePath;
+  const fullPath = path.join(__dirname, '..', '..', cleanPath);
+  if (!fs.existsSync(fullPath)) {
+    console.log('OCR跳过: 文件不存在', fullPath);
+    return;
+  }
+  try {
+    const { data } = await Tesseract.recognize(fullPath, 'chi_sim+eng', { logger: () => {} });
+    const ocrText = (data.text || '').trim();
+    console.log('OCR识别结果:', ocrText ? ocrText.substring(0, 80) + (ocrText.length > 80 ? '...' : '') : '(无文字)');
 
+    // 更新图片素材的 ocr_text
+    db.prepare('UPDATE materials SET ocr_text = ? WHERE id = ?').run(ocrText, materialId);
 
+    if (ocrText && ocrText.length > 3) {
+      // 有文字 → 创建 text 素材
+      const textMaterial = MaterialModel.create({
+        eventId, userId: reporterId, type: 'text',
+        content: '图片识别: ' + ocrText,
+        tags: '飞书上报表（OCR）'
+      });
+      broadcast({
+        type: 'material_created', eventId,
+        materialId: textMaterial.id, userId: reporterId, type: 'text'
+      });
+      console.log('OCR文字素材已创建');
+    }
+  } catch (err) {
+    console.error('OCR异常:', err.message);
+  }
+}
 
-// ===== 图片OCR文字识别 =====
 async function extractTextFromImage(imagePath) {
   try {
     if (!fs.existsSync(imagePath)) return '';
@@ -405,10 +405,10 @@ async function extractTextFromImage(imagePath) {
       logger: m => {} // 静默模式
     });
     const text = (data.text || '').trim();
-    console.log('📝 OCR识别结果:', text ? text.substring(0, 80) + (text.length > 80 ? '...' : '') : '(无文字)');
+    console.log('OCR识别结果:', text ? text.substring(0, 80) + (text.length > 80 ? '...' : '') : '(无文字)');
     return text;
   } catch (err) {
-    console.error('❌ OCR识别失败:', err.message);
+    console.error('OCR识别失败:', err.message);
     return '';
   }
 }
@@ -424,16 +424,12 @@ async function handleMessage(text, chatId, sender) {
                  (sender && sender.sender && sender.sender.user_id) || 
                  null;
 
-  // === 自动同步飞书用户 ===
   if (openId) {
     const existingFeishuLink = db.prepare("SELECT id FROM users WHERE feishu_open_id = ?").get(openId);
     if (!existingFeishuLink) {
       try {
         // 生成用户名和显示名
         const feishuName = getSimpleUserName(openId);
-        const { v4: uuidv4 } = require('uuid');
-        // bcrypt required at top of file
-        // bcrypt required at top of file
         const newId = uuidv4();
         const defaultPwd = await bcrypt.hash('123456', 10);
         const feishuUsername = 'feishu_' + openId.substring(0, 8);
@@ -442,9 +438,9 @@ async function handleMessage(text, chatId, sender) {
           "INSERT INTO users (id, username, password_hash, display_name, role, status, feishu_open_id, created_at, updated_at) VALUES (?,?,?,?,?,?,?,datetime('now','localtime'),datetime('now','localtime'))"
         ).run(newId, feishuUsername, defaultPwd, feishuName, 'reporter', 'active', openId);
 
-        console.log('✅ 飞书用户自动注册:', feishuName, '(' + feishuUsername + ')');
+        console.log('飞书用户自动注册:', feishuName, '(' + feishuUsername + ')');
       } catch (err) {
-        console.error('❌ 自动注册飞书用户失败:', err.message);
+        console.error('自动注册飞书用户失败:', err.message);
       }
     }
   }
@@ -476,57 +472,55 @@ async function handleMessage(text, chatId, sender) {
   }
   if (/^(取消|清除|切换事件)$/i.test(cmd)) {
     userSessions.delete(chatId);
-    return '✅ 已清除当前事件选择。发送"活跃事件"查看可选事件。';
+    return '已清除当前事件选择。发送"活跃事件"查看可选事件。';
   }
 
   if (/^设置名字\s+/.test(cmd)) {
     const newName = cmd.replace(/^设置名字\s+/, '').trim();
-    if (!newName || newName.length > 20) return '❌ 姓名长度需在1-20个字符之间';
+    if (!newName || newName.length > 20) return '姓名长度需在1-20个字符之间';
     try {
       const user = db.prepare("SELECT id, display_name, feishu_open_id FROM users WHERE feishu_open_id = ?").get(openId);
-      if (!user) return '❌ 您尚未注册，请先发送任意消息自动注册。';
+      if (!user) return '您尚未注册，请先发送任意消息自动注册。';
       db.prepare("UPDATE users SET display_name = ?, updated_at = datetime('now','localtime') WHERE feishu_open_id = ?").run(newName, openId);
-      return '✅ 已修改显示名为：' + newName + '\n后续素材将以此名字上报。';
+      return '已修改显示名为：' + newName + '\n后续素材将以此名字上报。';
     } catch (err) {
-      return '❌ 修改失败: ' + err.message;
+      return '修改失败: ' + err.message;
     }
   }
   return submitAsMaterial(cmd, chatId, openId);
 }
 
-// ===== 以下所有函数保持原样 =====
-
 function getHelpText() {
-  return '🔌 应急快报机器人 — 信息采集\n' +
-    '━━━━━━━━━━━━━━━━\n' +
+  return '应急快报机器人 — 信息采集\n' +
+    '\n' +
     '【上报消息】\n' +
     '直接发送文字内容 → 自动提交素材到当前事件\n' +
     '发送图片、视频/文件 → 自动以您的身份上报素材\n' +
     '\n' +
     '【事件选择】\n' +
-    '📋 "事件" / "活跃事件" — 查看可选事件列表\n' +
-    '🎯 "选择事件 [关键词]" — 选择要上报的事件\n' +
-    'ℹ️ "当前事件" — 查看已选中的事件\n' +
-    '🔄 "取消" / "清除" — 切换事件\n' +
+    '"事件" / "活跃事件" — 查看可选事件列表\n' +
+    '"选择事件 [关键词]" — 选择要上报的事件\n' +
+    '"当前事件" — 查看已选中的事件\n' +
+    '"取消" / "清除" — 切换事件\n' +
     '\n' +
     '【查询指令】\n' +
-    '📋 "事件详情 [ID]" — 查看事件详情\n' +
-    '📰 "今日快报" — 今日已定稿快报\n' +
+    '"事件详情 [ID]" — 查看事件详情\n' +
+    '"今日快报" — 今日已定稿快报\n' +
     '\n' +
-    '💡 提示：选择事件后，后续消息将以您的身份上报素材';
+    '提示：选择事件后，后续消息将以您的身份上报素材';
 }
 
 function listActiveEvents() {
   const events = db.prepare(
     "SELECT id, title, status, created_at FROM events ORDER BY created_at ASC LIMIT 10"
   ).all();
-  if (events.length === 0) return '📭 暂无事件';
+  if (events.length === 0) return '暂无事件';
   const lines = events.map((e, i) =>
-    `${i + 1}. [${e.status === 'active' ? '🟢' : '🔴'}] ${e.title}\n` +
+    `${i + 1}. [] ${e.title}\n` +
     `   ID: ${e.id}\n` +
     `   创建: ${e.created_at?.substring(0, 16) || '-'}`
   );
-  return '📋 事件列表（共' + events.length + '个）:\n\n' +
+  return '事件列表（共' + events.length + '个）:\n\n' +
     lines.join('\n\n') +
     '\n\n发送"选择事件 [关键词]" 选择要上报的事件';
 }
@@ -539,20 +533,20 @@ function selectEvent(keyword, chatId) {
   const exactId = db.prepare("SELECT id, title, status FROM events WHERE id = ?").get(keyword);
   if (exactId) {
     userSessions.set(chatId, { eventId: exactId.id, eventTitle: exactId.title });
-    return '✅ 已选择事件：' + exactId.title + '\n现在发送消息将自动以您的身份上报素材到此事件。';
+    return '已选择事件：' + exactId.title + '\n现在发送消息将自动以您的身份上报素材到此事件。';
   }
   const matches = db.prepare(
     "SELECT id, title FROM events WHERE title LIKE ? ORDER BY created_at DESC LIMIT 5"
   ).all('%' + keyword + '%');
   if (matches.length === 0) {
-    return '❌ 未找到匹配的事件，请发送"事件"查看列表。';
+    return '未找到匹配的事件，请发送"事件"查看列表。';
   }
   if (matches.length === 1) {
     userSessions.set(chatId, { eventId: matches[0].id, eventTitle: matches[0].title });
-    return '✅ 已选择事件：' + matches[0].title + '\n现在发送消息将自动以您的身份上报素材到此事件。';
+    return '已选择事件：' + matches[0].title + '\n现在发送消息将自动以您的身份上报素材到此事件。';
   }
   const lines = matches.map((e, i) => `${i + 1}. ${e.title}（${e.id.substring(0, 8)}…）`);
-  return '🔍 找到多个匹配事件：\n\n' + lines.join('\n') + '\n\n请发送"选择事件 [ID]" 精确选择。';
+  return '找到多个匹配事件：\n\n' + lines.join('\n') + '\n\n请发送"选择事件 [ID]" 精确选择。';
 }
 
 function getCurrentEvent(chatId) {
@@ -562,22 +556,22 @@ function getCurrentEvent(chatId) {
       "SELECT id, title FROM events WHERE status = 'active' ORDER BY created_at ASC LIMIT 1"
     ).get();
     if (active) {
-      return '⏳ 尚未选择事件。\n当前有活跃事件：' + active.title + '\n发送"选择事件 ' + active.id.substring(0, 8) + '" 选择它，或发送"事件"查看全部。';
+      return '尚未选择事件。\n当前有活跃事件：' + active.title + '\n发送"选择事件 ' + active.id.substring(0, 8) + '" 选择它，或发送"事件"查看全部。';
     }
-    return '⏳ 尚未选择事件。发送"事件"查看可选列表。';
+    return '尚未选择事件。发送"事件"查看可选列表。';
   }
-  return '🎯 当前已选择：' + session.eventTitle + '\n(ID: ' + session.eventId + ')\n发送消息将上报到此事件。';
+  return '当前已选择：' + session.eventTitle + '\n(ID: ' + session.eventId + ')\n发送消息将上报到此事件。';
 }
 
 function getEventDetail(keyword) {
   const ev = db.prepare("SELECT * FROM events WHERE id = ?").get(keyword) ||
             db.prepare("SELECT * FROM events WHERE title LIKE ? ORDER BY created_at ASC LIMIT 1").get(['%' + keyword + '%']);
-  if (!ev) return '❌ 未找到该事件';
+  if (!ev) return '未找到该事件';
   const reportCount = db.prepare("SELECT COUNT(*) as c FROM reports WHERE event_id = ?").get(ev.id).c;
   const materialCount = db.prepare("SELECT COUNT(*) as c FROM materials WHERE event_id = ?").get(ev.id).c;
-  return '📋 事件详情\n' +
+  return '事件详情\n' +
     '标题: ' + ev.title + '\n' +
-    '状态: ' + (ev.status === 'active' ? '🟢 进行中' : '🔴 已关闭') + '\n' +
+    '状态: ' + (ev.status === 'active' ? ' 进行中' : ' 已关闭') + '\n' +
     '地点: ' + (ev.location || '-') + '\n' +
     '创建: ' + (ev.created_at || '-') + '\n' +
     '快报: ' + reportCount + '期 | 素材: ' + materialCount + '条';
@@ -592,19 +586,19 @@ function getTodayReports() {
     "ORDER BY r.created_at DESC LIMIT 5",
     [today + '%']
   ).all();
-  if (reports.length === 0) return '📭 今日暂无定稿快报';
+  if (reports.length === 0) return '今日暂无定稿快报';
   const lines = reports.map(r =>
     '[' + r.event_title + '] 第' + r.version + '期 → ' + (r.created_at?.substring(11, 16) || '')
   );
-  return '📰 今日快报（' + reports.length + '期）:\n' + lines.join('\n');
+  return '今日快报（' + reports.length + '期）:\n' + lines.join('\n');
 }
 
 async function submitAsMaterial(text, chatId, openId) {
   const session = getOrCreateSession(chatId);
-  if (!session) return '❌ 系统中暂无事件，请先在后台创建事件。';
+  if (!session) return '系统中暂无事件，请先在后台创建事件。';
 
   const reporter = getReporterByOpenId(openId);
-  if (!reporter) return '❌ 无法获取上报人信息';
+  if (!reporter) return '无法获取上报人信息';
 
   try {
     const material = MaterialModel.create({
@@ -625,18 +619,18 @@ async function submitAsMaterial(text, chatId, openId) {
 
     triggerGenerate(session.eventId);
 
-    return '✅ 素材已提交\n' +
-      '━━━━━━━━━━━━━━━━\n' +
-      '🆔 事件: ' + session.eventTitle + '\n' +
-      '👤 上报人: ' + reporter.display_name + ' (' + REPORTER_USERNAME + ')\n' +
-      '📝 内容: ' + truncateText(text, 60) + '\n' +
-      '━━━━━━━━━━━━━━━━\n' +
-      '💡 继续发送消息将继续上报到此事件\n' +
+    return '素材已提交\n' +
+      '\n' +
+      '事件: ' + session.eventTitle + '\n' +
+      '上报人: ' + reporter.display_name + ' (' + REPORTER_USERNAME + ')\n' +
+      '内容: ' + truncateText(text, 60) + '\n' +
+      '\n' +
+      '继续发送消息将继续上报到此事件\n' +
       '发送"切换事件"可更换上报事件';
 
   } catch (err) {
-    console.error('❌ 提交素材失败:', err);
-    return '❌ 素材提交失败: ' + err.message;
+    console.error('提交素材失败:', err);
+    return '素材提交失败: ' + err.message;
   }
 }
 
@@ -645,7 +639,6 @@ function truncateText(str, maxLen) {
   return str.length <= maxLen ? str : str.substring(0, maxLen) + '…';
 }
 
-// ===== WSClient 管理 =====
 let wsClient = null;
 
 function startFeishuBot() {
@@ -659,15 +652,15 @@ function startFeishuBot() {
 
   wsClient.start({ eventDispatcher });
   const sdkPkg = require('@larksuiteoapi/node-sdk/package.json');
-  console.log('📦 SDK版本:', sdkPkg.version, '| 应用ID:', APP_ID?.substring(0, 15)+'...');
-  console.log('🤖 飞书机器人已启动（长连接）');
+  console.log('SDK版本:', sdkPkg.version, '| 应用ID:', APP_ID?.substring(0, 15)+'...');
+  console.log('飞书机器人已启动（长连接）');
 }
 
 function stopFeishuBot() {
   if (wsClient) {
     try { wsClient.stop(); } catch {}
     wsClient = null;
-    console.log('🤖 飞书机器人已停止');
+    console.log('飞书机器人已停止');
   }
 }
 

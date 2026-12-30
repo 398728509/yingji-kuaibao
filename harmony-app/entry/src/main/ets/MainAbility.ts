@@ -4,7 +4,7 @@ import window from '@ohos.window';
 
 export default class MainAbility extends AbilityStage {
   onCreate() {
-    console.log('🚨 应急快报 App 启动');
+    console.log('应急快报 App 启动');
   }
 
   onWindowStageCreate(windowStage: window.WindowStage) {
@@ -13,7 +13,7 @@ export default class MainAbility extends AbilityStage {
         console.error('加载主页失败：' + JSON.stringify(err));
         return;
       }
-      console.log('✅ 主页加载成功');
+      console.log('主页加载成功');
     });
   }
 }

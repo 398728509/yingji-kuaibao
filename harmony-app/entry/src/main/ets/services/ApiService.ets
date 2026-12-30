@@ -37,7 +37,7 @@ let wsCallbacks: Array<(data: any) => void> = [];
 export function connectWebSocket(host: string = '10.0.0.1:3000') {
   if (ws) return;
   ws = new WebSocket(`ws://${host}/ws`);
-  ws.onopen = () => console.log('📡 WebSocket 已连接');
+  ws.onopen = () => console.log('WebSocket 已连接');
   ws.onmessage = (event) => {
     try {
       const data = JSON.parse(event.data);
@@ -45,7 +45,7 @@ export function connectWebSocket(host: string = '10.0.0.1:3000') {
     } catch (e) {}
   };
   ws.onclose = () => {
-    console.log('📡 WebSocket 断开');
+    console.log('WebSocket 断开');
     ws = null;
     setTimeout(() => connectWebSocket(host), 5000);
   };

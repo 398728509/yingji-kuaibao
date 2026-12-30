@@ -4,7 +4,7 @@
     <div class="app-main">
       <div class="top-bar">
         <div>
-          <h1>📋 信息采集员工作台</h1>
+          <h1>信息采集员工作台</h1>
           <p style="font-size:13px;color:var(--text-light);margin-top:4px;">你好，{{ user.displayName }} · {{ user.role === 'reporter' ? '信息采集员' : roleName(user.role) }}</p>
         </div>
         <div class="flex gap-8">
@@ -12,12 +12,10 @@
         </div>
       </div>
 
-      <!-- 快捷操作 -->
       <div class="dashboard-grid">
-        <!-- 我的事件 -->
         <div class="card">
           <div class="card-title">
-            <span>🚨 进行中事件</span>
+            <span> 进行中事件</span>
           </div>
           <div v-if="activeEvents.length === 0" class="empty">暂无进行中的事件</div>
           <div v-for="e in activeEvents" :key="e.id"
@@ -27,18 +25,17 @@
               <strong>{{ e.title }}</strong>
               <span class="status-dot red"></span>
             </div>
-            <div style="font-size:12px;color:var(--text-light);margin-top:4px;">📍 {{ e.location }}</div>
+            <div style="font-size:12px;color:var(--text-light);margin-top:4px;">{{ e.location }}</div>
             <div style="font-size:11px;color:var(--text-light);margin-top:2px;">
-              素材 {{ e.materialCount }} 条 · 快报 v{{ e.latestReport?.version || '-' }}
+              素材 {{ e.materialCount }} 条 · 快报 第{{ e.latestReport?.version || '-' }}期
             </div>
           </div>
         </div>
 
-        <!-- 最新动态 -->
         <div class="card">
           <div class="card-title">
-            <span>📰 最新动态</span>
-            <button class="btn btn-sm" @click="loadActivity">🔄 刷新</button>
+            <span>最新动态</span>
+            <button class="btn btn-sm" @click="loadActivity">刷新</button>
           </div>
           <div v-if="activities.length === 0" class="empty">暂无动态</div>
           <div v-for="a in activities" :key="a.id" class="material-item">
@@ -56,17 +53,16 @@
             </div>
               <div class="meta">
                 {{ a.user_name }} · {{ formatTime(a.created_at) }}
-                <span v-if="a.type === 'voice' && a.voice_text" style="color:var(--success);margin-left:4px;">✓ 已转文字</span>
+                <span v-if="a.type === 'voice' && a.voice_text" style="color:var(--success);margin-left:4px;">已转文字</span>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 快报摘要 -->
       <div class="card">
         <div class="card-title">
-          <span>📄 最新快报概览</span>
+          <span>最新快报概览</span>
           <div class="flex gap-8">
             <select class="form-input" style="width:200px;padding:4px 8px;font-size:12px;" v-model="selectedEventId" @change="loadLatestReport">
               <option v-for="e in activeEvents" :key="e.id" :value="e.id">{{ e.title }}</option>
@@ -76,7 +72,7 @@
         <div v-if="!latestReport" class="empty">该事件尚未生成快报</div>
         <template v-else>
           <div class="version-bar">
-            <span class="v current">第{{ latestReport.version }}版</span>
+            <span class="v current">第{{ latestReport.version }}期</span>
             <span class="arrow">·</span>
             <span class="v">{{ latestReport.created_at }}</span>
             <span class="arrow">·</span>
@@ -84,27 +80,21 @@
               {{ latestReport.status === 'final' ? '已定稿' : '待审阅' }}
             </span>
             <span style="flex:1"></span>
-            <button class="btn btn-sm" @click="$router.push(`/events/${selectedEventId}/review/${latestReport.id}`)">查看全文 →</button>
+            <button class="btn btn-sm" @click="$router.push(`/events/${selectedEventId}/review/${latestReport.id}`)">查看全文 </button>
           </div>
-          <div v-if="latestReport.diff_notes" class="diff-banner">💡 {{ latestReport.diff_notes }}</div>
-          <div v-if="latestReport.content">
-            <div v-for="sec in parsedContent" :key="sec.key" class="report-section" style="margin-bottom:8px;">
-              <div class="report-section-header">
-                <span class="section-tag" :style="{ background: secTagColor(sec.key), color: '#fff' }">{{ sec.title }}</span>
-              </div>
-              <div class="section-content" style="font-size:12px;padding:8px 12px;">
-                <div v-for="(item, i) in sec.items.slice(0, 3)" :key="i">• {{ item }}</div>
-                <div v-if="sec.items.length > 3" style="color:var(--text-light);margin-top:2px;">…还有 {{ sec.items.length - 3 }} 条</div>
-              </div>
-            </div>
+          <div v-if="latestReport.diff_notes" class="diff-banner"> {{ latestReport.diff_notes }}</div>
+          <div v-if="reportSummary">
+            <div style="background:#f0f5ff;padding:8px 12px;border-radius:6px;font-size:13px;color:#2B579A;margin-bottom:8px;border-left:3px solid #2B579A;"> {{ reportSummary }}</div>
+          </div>
+          <div v-if="narrativeText" style="padding:8px 12px;font-size:13px;line-height:1.8;color:#333;">
+            <p style="text-indent:2em;">{{ narrativeText }}</p>
           </div>
         </template>
       </div>
 
-      <!-- 上报素材弹窗 -->
       <div v-if="showSubmit" class="modal-overlay" @click.self="showSubmit = false">
         <div class="modal" style="min-width:500px;">
-          <h2>📤 上报素材</h2>
+          <h2>上报素材</h2>
           <div class="form-group">
             <label class="form-label">所属事件 *</label>
             <select class="form-select" v-model="submitData.eventId">
@@ -115,9 +105,9 @@
           <div class="form-group">
             <label class="form-label">上报类型 *</label>
             <div class="flex gap-8">
-              <button :class="['btn btn-sm', submitData.type === 'text' ? 'btn-primary' : '']" @click="submitData.type = 'text'">✏️ 文字</button>
-              <button :class="['btn btn-sm', submitData.type === 'photo' ? 'btn-primary' : '']" @click="submitData.type = 'photo'">📷 照片</button>
-              <button :class="['btn btn-sm', submitData.type === 'video' ? 'btn-primary' : '']" @click="submitData.type = 'video'">🎬 视频</button>
+              <button :class="['btn btn-sm', submitData.type === 'text' ? 'btn-primary' : '']" @click="submitData.type = 'text'">文字</button>
+              <button :class="['btn btn-sm', submitData.type === 'photo' ? 'btn-primary' : '']" @click="submitData.type = 'photo'">照片</button>
+              <button :class="['btn btn-sm', submitData.type === 'video' ? 'btn-primary' : '']" @click="submitData.type = 'video'">视频</button>
             </div>
           </div>
           <div class="form-group" v-if="submitData.type === 'text'">
@@ -129,14 +119,14 @@
             <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple @change="onPhotoSelect" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:8px;" />
             <div style="font-size:12px;color:var(--text-light);margin-top:4px;">支持 JPG/PNG/WebP，最多9张，单张≤20MB</div>
             <div v-if="submitData.files?.length" style="margin-top:8px;display:flex;gap:4px;flex-wrap:wrap;">
-              <div v-for="(f, i) in submitData.files" :key="i" style="width:60px;height:60px;border-radius:6px;overflow:hidden;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text-light);">📷 {{ f.name.substring(f.name.length-8) }}</div>
+              <div v-for="(f, i) in submitData.files" :key="i" style="width:60px;height:60px;border-radius:6px;overflow:hidden;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text-light);"> {{ f.name.substring(f.name.length-8) }}</div>
             </div>
           </div>
           <div class="form-group" v-if="submitData.type === 'video'">
             <label class="form-label">视频文件</label>
             <input type="file" accept="video/*" @change="onVoiceSelect" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:8px;" />
             <div style="font-size:12px;color:var(--text-light);margin-top:4px;">支持 MP4/AVI/MOV，≤100MB</div>
-            <div v-if="submitData.videoFile" style="margin-top:8px;padding:8px;background:#f6ffed;border-radius:8px;font-size:13px;">🎤 {{ submitData.videoFile.name }}</div>
+            <div v-if="submitData.videoFile" style="margin-top:8px;padding:8px;background:#f6ffed;border-radius:8px;font-size:13px;">{{ submitData.videoFile.name }}</div>
           </div>
           <div class="flex gap-8" style="justify-content:flex-end;">
             <button class="btn" @click="showSubmit = false">取消</button>
@@ -159,7 +149,6 @@
     </div>
   </div>
 
-  <!-- 图片预览灯箱 -->
   <div v-if="previewImg" class="preview-overlay" @click="previewImg = null">
     <span class="preview-close">&times;</span>
     <img :src="previewImg" class="preview-image" @click.stop />
@@ -194,7 +183,35 @@ function onVoiceSelect(e) {
 
 const parsedContent = computed(() => {
   if (!latestReport.value?.content) return []
-  try { return JSON.parse(latestReport.value.content) } catch { return [] }
+  try { const d = JSON.parse(latestReport.value.content); return Array.isArray(d) ? d : (d.paragraphs || []) } catch { return [] }
+})
+
+const reportSummary = computed(() => {
+  return latestReport.value?.summary || ''
+})
+
+const narrativeText = computed(() => {
+  if (!latestReport.value?.content) return ''
+  try {
+    const d = JSON.parse(latestReport.value.content)
+    if (Array.isArray(d)) {
+      return d.flatMap(s => s.items || []).slice(0, 5).join(' ')
+    }
+    if (d.paragraphs) {
+      return d.paragraphs
+        .map(p => p.text || p)
+        .filter(t => {
+          if (!t || !t.trim()) return false
+          const trimmed = t.trim()
+          if (trimmed === '宿州支队值班信息快报') return false
+          if (trimmed.includes('第') && trimmed.includes('期')) return false
+          return true
+        })
+        .slice(0, 3)
+        .join(' ')
+    }
+    return ''
+  } catch { return '' }
 })
 
 function onImgError(e) { e.target.style.display = 'none'; }
@@ -204,16 +221,15 @@ function roleName(r) {
 }
 
 function typeIcon(t) {
-  return { text: '✏️', photo: '📷', voice: '🎤', video: '🎬' }[t] || '📄'
+  return { text: '文', photo: '图', voice: '音', video: '视' }[t] || ''
 }
 
 function typeBg(t) {
-  return { text: '#e8f4fd', photo: '#fef7e8', voice: '#f6ffed', video: '#fff0f6' }[t] || '#f5f5f5'
+  return { text: '#ffe9e6', photo: '#fff4cc', voice: '#e6eef5', video: '#ffe3cc' }[t] || '#f1f2f4'
 }
 
 function secTagColor(key) {
-  const colors = { event_overview: '#1890ff', casualties: '#ff4d4f', response_progress: '#52c41a', coordination: '#fa8c16', site_conditions: '#722ed1' }
-  return colors[key] || '#999'
+  return '#999'
 }
 
 function formatTime(t) {
@@ -289,11 +305,11 @@ async function submitMaterial() {
       fileSize
     })
 
-    submitResult.value = { success: true, msg: '✅ 素材已提交，将纳入下一期快报' }
+    submitResult.value = { success: true, msg: '素材已提交，将纳入下一期快报' }
     submitData.value = { eventId: submitData.value.eventId, type: 'text', content: '', files: null, videoFile: null }
     loadActivity()
   } catch (e) {
-    submitResult.value = { success: false, msg: '❌ 提交失败：' + (e.response?.data?.error || e.message || '网络错误') }
+    submitResult.value = { success: false, msg: '提交失败：' + (e.response?.data?.error || e.message || '网络错误') }
   } finally { submitting.value = false }
 }
 

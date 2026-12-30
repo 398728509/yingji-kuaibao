@@ -34,7 +34,7 @@ class EventModel {
   }
 
   static update(id, data) {
-    // whitelist: only allow predefined fields
+    // 仅允许更新规定字段
     const ALLOWED = new Set(['title', 'description', 'location', 'longitude', 'latitude', 'status']);
     const fields = [];
     const values = [];

@@ -6,25 +6,24 @@ const fs = require('fs');
 const { v4: uuidv4 } = require('uuid');
 
 const UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads');
-const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
+const MAX_FILE_SIZE = 100 * 1024 * 1024;
 
-// 确保目录存在
 function ensureDir(dir) {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 }
 ensureDir(UPLOAD_DIR);
 
-// 文件类型白名单 & 存储子目录
+// 按文件类别分目录存储，各自限制大小
 const ALLOWED_TYPES = {
   photo: {
     dir: 'photos',
     mime: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/bmp'],
-    maxSize: 20 * 1024 * 1024 // 20MB
+    maxSize: 20 * 1024 * 1024
   },
   voice: {
     dir: 'voices',
     mime: ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/mp4', 'audio/x-m4a', 'audio/amr', 'audio/webm'],
-    maxSize: 50 * 1024 * 1024 // 50MB
+    maxSize: 50 * 1024 * 1024
   },
   video: {
     dir: 'videos',
@@ -34,7 +33,7 @@ const ALLOWED_TYPES = {
   document: {
     dir: 'documents',
     mime: ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
-    maxSize: 30 * 1024 * 1024 // 30MB
+    maxSize: 30 * 1024 * 1024
   },
   other: {
     dir: 'others',
@@ -43,14 +42,10 @@ const ALLOWED_TYPES = {
   }
 };
 
-/**
- * 根据 MIME 类型判断文件类别
- */
 function detectCategory(mimetype) {
   for (const [cat, cfg] of Object.entries(ALLOWED_TYPES)) {
     if (cfg.mime.includes(mimetype)) return cat;
   }
-  // audio/wav 有时记为 audio/x-wav
   if (mimetype.startsWith('audio/')) return 'voice';
   if (mimetype.startsWith('image/')) return 'photo';
   if (mimetype.startsWith('video/')) return 'video';
@@ -75,10 +70,9 @@ const upload = multer({
   storage,
   limits: {
     fileSize: MAX_FILE_SIZE,
-    files: 9 // 批量最多9张
+    files: 9
   },
   fileFilter: (req, file, cb) => {
-    // 严格模式：拒绝未知 MIME 类型
     const category = detectCategory(file.mimetype);
     if (category === 'other' && !file.mimetype.startsWith('application/octet-stream')) {
       cb(new Error(`不支持的文件类型: ${file.mimetype}`));
@@ -88,12 +82,6 @@ const upload = multer({
   }
 });
 
-/**
- * POST /api/upload
- * 单文件上传
- * 参数: file (FormData)
- * 返回: { filePath, originalName, size, mimetype, category }
- */
 router.post('/', (req, res, next) => {
   upload.single('file')(req, res, (err) => {
     if (err) {
@@ -120,11 +108,7 @@ router.post('/', (req, res, next) => {
   });
 });
 
-/**
- * POST /api/upload/photos
- * 批量上传照片（最多9张）
- * 参数: photos[] (FormData)
- */
+// 批量上传照片（最多9张），字段名 photos
 router.post('/photos', (req, res, next) => {
   upload.array('photos', 9)(req, res, (err) => {
     if (err) {
@@ -149,15 +133,11 @@ router.post('/photos', (req, res, next) => {
   });
 });
 
-/**
- * GET /api/upload/:filename
- * 获取上传文件信息（只遍历已知子目录，避免递归全量扫描）
- */
+// 按文件名查找文件（只查已知子目录，不递归全量扫描）
 router.get('/:filename', (req, res) => {
   const subDirs = ['photos', 'voices', 'videos', 'file', 'documents', 'others'];
   const filename = req.params.filename;
 
-  // 先查根目录（如 .gitkeep）
   const rootPath = path.join(UPLOAD_DIR, filename);
   if (fs.existsSync(rootPath)) {
     const stat = fs.statSync(rootPath);
@@ -169,7 +149,6 @@ router.get('/:filename', (req, res) => {
     });
   }
 
-  // 再查子目录
   for (const sub of subDirs) {
     const fullPath = path.join(UPLOAD_DIR, sub, filename);
     if (fs.existsSync(fullPath)) {

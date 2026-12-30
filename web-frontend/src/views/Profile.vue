@@ -3,10 +3,9 @@
     <Sidebar />
     <div class="app-main" style="overflow-y:auto;">
       <div class="top-bar">
-        <h1>👤 个人中心</h1>
+        <h1>个人中心</h1>
       </div>
 
-      <!-- 信息展示卡片 -->
       <div class="card" style="margin-bottom:16px;">
         <div class="card-title">
           <span>基本信息</span>
@@ -25,30 +24,26 @@
         </div>
       </div>
 
-      <!-- 操作卡片 -->
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
         <div class="card action-card" @click="openProfileEdit()">
-          <div style="font-size:36px;margin-bottom:8px;">✏️</div>
           <div style="font-weight:600;font-size:15px;">修改个人信息</div>
           <div style="font-size:12px;color:var(--text-light);margin-top:4px;">姓名 · 单位 · 手机号</div>
         </div>
         <div class="card action-card" @click="openPwEdit()">
-          <div style="font-size:36px;margin-bottom:8px;">🔑</div>
           <div style="font-weight:600;font-size:15px;">修改密码</div>
           <div style="font-size:12px;color:var(--text-light);margin-top:4px;">更换登录密码</div>
         </div>
       </div>
 
-      <!-- 修改个人信息弹窗 -->
       <div v-if="showProfileEdit" class="modal-overlay" @click.self="showProfileEdit=false">
         <div class="modal-box">
           <div class="modal-header">
-            <span>✏️ 修改个人信息</span>
+            <span>修改个人信息</span>
             <span class="modal-close" @click="showProfileEdit=false">&times;</span>
           </div>
           <div class="modal-body">
-            <div v-if="profileSuccess" class="msg-success">✅ 信息修改成功</div>
-            <div v-if="profileError" class="msg-error">❌ {{ profileError }}</div>
+            <div v-if="profileSuccess" class="msg-success">信息修改成功</div>
+            <div v-if="profileError" class="msg-error">{{ profileError }}</div>
             <div class="form-group">
               <label class="form-label">姓名</label>
               <input class="form-input" v-model="profileForm.displayName" />
@@ -71,16 +66,15 @@
         </div>
       </div>
 
-      <!-- 修改密码弹窗 -->
       <div v-if="showPwEdit" class="modal-overlay" @click.self="showPwEdit=false">
         <div class="modal-box">
           <div class="modal-header">
-            <span>🔑 修改密码</span>
+            <span>修改密码</span>
             <span class="modal-close" @click="showPwEdit=false">&times;</span>
           </div>
           <div class="modal-body">
-            <div v-if="pwSuccess" class="msg-success">✅ 密码修改成功</div>
-            <div v-if="pwError" class="msg-error">❌ {{ pwError }}</div>
+            <div v-if="pwSuccess" class="msg-success">密码修改成功</div>
+            <div v-if="pwError" class="msg-error">{{ pwError }}</div>
             <div class="form-group">
               <label class="form-label">当前密码</label>
               <input class="form-input" type="password" v-model="pwForm.oldPassword" />

@@ -4,9 +4,6 @@ const crypto = require('crypto');
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
 const JWT_EXPIRES_IN = '24h';
 
-/**
- * 生成 JWT Token
- */
 function generateToken(user) {
   return jwt.sign(
     {
@@ -20,9 +17,6 @@ function generateToken(user) {
   );
 }
 
-/**
- * 验证 Token 中间件
- */
 function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -42,10 +36,7 @@ function authMiddleware(req, res, next) {
   }
 }
 
-/**
- * 角色验证中间件工厂
- * 用法：requireRole('admin', 'reviewer')
- */
+// requireRole('admin', 'reviewer') 用法
 function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.user) {
